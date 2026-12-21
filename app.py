@@ -841,6 +841,179 @@ with drilldown:
         hide_index=True
     )
 
+
+# ==========================================
+# BONUS: ASK THE DATA
+# ==========================================
+
+import re
+import json
+from difflib import SequenceMatcher
+
+st.divider()
+
+st.subheader("💬 Ask Zippto Data")
+
+st.caption(
+    "Ask business questions and retrieve "
+    "validated answers with supporting SQL."
+)
+
+qa_data = load_report("business_answers.csv")
+
+qa_data.columns = (
+    qa_data.columns.str.strip()
+    .str.lower()
+    .str.replace(" ", "_")
+)
+
+aliases = {
+    1: "total delivered orders cleaned dataset",
+    2: "net gmv city ranking highest sales",
+    3: "night order share percentage",
+    4: "average order value aov day night basket",
+    5: "on time delivery service performance",
+    6: "profitability contribution margin day night",
+    7: "worst city night loss negative margin",
+    8: "night customer repeat rate retention",
+    9: "refund rate day night",
+    10: "duplicate rows removed",
+    11: "utc timestamps raw rows timezone",
+    12: "experiment free delivery control frequency lift"
+}
+
+def tokenize(text):
+    return set(re.findall(r"\w+", text.lower()))
+
+def match_question(question):
+
+    scores = []
+
+    for _, row in qa_data.iterrows():
+
+        qid = int(row["question_number"])
+
+        candidate = (
+            str(row["business_question"]) + " " +
+            aliases.get(qid, "")
+        )
+
+        overlap = (
+            len(tokenize(question) & tokenize(candidate))
+            / max(len(tokenize(question)), 1)
+        )
+
+        similarity = SequenceMatcher(
+            None,
+            question.lower(),
+            candidate.lower()
+        ).ratio()
+
+        scores.append(
+            0.7 * overlap + 0.3 * similarity
+        )
+
+    if not scores:
+        return None
+
+    best = int(np.argmax(scores))
+
+    if scores[best] < 0.35:
+        return None
+
+    return qa_data.iloc[best]
+
+required_columns = {
+    "question_number",
+    "business_question",
+    "answer",
+    "sql_query"
+}
+
+if not required_columns.issubset(qa_data.columns):
+
+    st.warning(
+        "Question assistant: CSV column names "
+        "need to be checked."
+    )
+
+else:
+
+    example = st.selectbox(
+        "Choose an example question",
+        ["Type your own question"] +
+        qa_data["business_question"].tolist()
+    )
+
+    question = st.text_input(
+        "Ask a business question",
+        value=(
+            ""
+            if example == "Type your own question"
+            else example
+        ),
+        key="ask_" + example
+    )
+
+    if st.button("Ask the Data"):
+
+        if not question.strip():
+
+            st.warning("Please enter a question.")
+
+        else:
+
+            result = match_question(question)
+
+            if result is None:
+
+                st.warning(
+                    "No confident match found. "
+                    "Try one of the example questions."
+                )
+
+            else:
+
+                st.markdown(
+                    "**Matched business question**"
+                )
+
+                st.write(
+                    result["business_question"]
+                )
+
+                st.markdown("**Validated answer**")
+
+                try:
+
+                    answer = json.loads(
+                        result["answer"]
+                    )
+
+                    st.dataframe(
+                        pd.DataFrame(answer),
+                        hide_index=True
+                    )
+
+                except (ValueError, TypeError):
+
+                    st.write(result["answer"])
+
+                with st.expander(
+                    "View supporting SQL query"
+                ):
+
+                    st.code(
+                        result["sql_query"],
+                        language="sql"
+                    )
+
+                st.caption(
+                    "Source: validated notebook results. "
+                    "Sidebar filters do not modify "
+                    "these answers."
+                )
+
 # ==========================================
 # FOOTER
 # ==========================================
