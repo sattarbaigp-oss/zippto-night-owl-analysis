@@ -1,0 +1,8 @@
+Data quality issue,Rows affected,Cleaning action
+Exact duplicates,1133,Remove repeated records
+Additional duplicate order IDs,2569,Keep one record per verified order ID
+Incorrect city spellings,102359,Map aliases to four canonical cities
+UTC timestamps,102224,Convert UTC to IST
+Test orders after deduplication,900,Exclude test transactions
+Cancelled orders,8661,Exclude from delivered order analysis
+Refund transaction rows,10005,Link refunds to original delivered orders
