@@ -171,14 +171,10 @@ def chart_style(fig):
 # ==========================================
 
 st.title("🌙 Zippto Night Owl")
-st.caption(
-    "Midnight Delivery • Unit Economics • "
-    "Customer Behaviour • Experiment Analysis"
-)
+st.title("Zippto Night Owl")
 
-st.write(
-    "A decision-support dashboard evaluating "
-    "the demand and profitability of night delivery."
+st.caption(
+    "Night Delivery Performance & Profitability Analysis"
 )
 
 if filtered.empty:
@@ -1061,11 +1057,11 @@ else:
 # FOOTER
 # ==========================================
 
+# FOOTER
+
 st.divider()
 
 st.caption(
-    "Zippto Night Owl Analytics | "
-    "Developed by Sattar Baig | "
-    "AccioJob India AI Open — Round 2"
+    "Sattar Baig | Data Analytics Project | "
+    "AccioJob India AI Open 2026"
 )
-
