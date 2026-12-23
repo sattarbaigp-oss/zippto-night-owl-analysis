@@ -220,14 +220,57 @@ on_time_pct = (
     filtered["on_time"].mean() * 100
 )
 
-cols = st.columns(6)
 
-cols[0].metric("Orders", f"{orders_count:,}")
-cols[1].metric("GMV", money(gmv))
-cols[2].metric("AOV", money(aov))
-cols[3].metric("Margin / Order", money(margin_per_order))
-cols[4].metric("Repeat Rate", f"{repeat:.2f}%")
-cols[5].metric("On-time", f"{on_time_pct:.2f}%")
+# Format GMV using Indian currency units
+def compact_inr(value):
+    if abs(value) >= 10000000:
+        return f"₹{value / 10000000:.2f} Cr"
+    elif abs(value) >= 100000:
+        return f"₹{value / 100000:.2f} L"
+    else:
+        return f"₹{value:,.2f}"
+
+
+# Format exact amount using Indian comma grouping
+def exact_inr(value):
+    whole, decimal = f"{abs(value):.2f}".split(".")
+
+    if len(whole) > 3:
+        last_three = whole[-3:]
+        remaining = whole[:-3]
+
+        groups = []
+
+        while remaining:
+            groups.insert(0, remaining[-2:])
+            remaining = remaining[:-2]
+
+        whole = ",".join(groups + [last_three])
+
+    sign = "-" if value < 0 else ""
+
+    return f"{sign}₹{whole}.{decimal}"
+
+
+# First row: Business performance
+c1, c2, c3 = st.columns(3)
+
+c1.metric("Delivered Orders", f"{orders_count:,}")
+
+with c2:
+    st.metric("Gross GMV", compact_inr(gmv))
+    st.caption(f"Exact value: {exact_inr(gmv)}")
+
+c3.metric("Average Order Value", money(aov))
+
+# Second row: Profitability and customer metrics
+c4, c5, c6 = st.columns(3)
+
+c4.metric("Margin per Order", money(margin_per_order))
+
+c5.metric("Repeat Rate", f"{repeat:.2f}%")
+
+c6.metric("On-time Delivery", f"{on_time_pct:.2f}%")
 
 st.caption(
     "Repeat rate: customers with at least two "
